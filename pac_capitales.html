@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PAC-CAPITALES MOBILE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pac-yellow: #FFFF00;
+            --ghost-red: #FF0000;
+            --maze-blue: #1919A6;
+            --bg-black: #000000;
+            --neon-green: #39FF14;
+        }
+
+        body {
+            background-color: var(--bg-black);
+            color: white;
+            font-family: 'Press Start 2P', cursive;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            border: 5px solid var(--maze-blue);
+            box-sizing: border-box;
+            overflow-x: hidden;
+        }
+
+        #game-container { 
+            text-align: center; 
+            width: 100%; 
+            max-width: 600px; 
+            padding: 15px;
+            box-sizing: border-box;
+        }
+        
+        .block-header { color: var(--pac-yellow); font-size: 10px; margin-bottom: 10px; text-transform: uppercase; }
+
+        .header-info { display: flex; justify-content: space-around; margin-bottom: 15px; font-size: 8px; color: var(--pac-yellow); }
+
+        .level-frame {
+            border: 3px solid var(--neon-green);
+            color: var(--neon-green);
+            padding: 15px;
+            display: inline-block;
+            font-size: 12px;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            line-height: 1.4;
+            background: rgba(57, 255, 20, 0.05);
+            width: 90%;
+            box-sizing: border-box;
+        }
+        
+        .question-box { font-size: 14px; margin: 20px 0; min-height: 40px; }
+
+        .btn-group { display: flex; flex-direction: column; gap: 12px; }
+
+        button {
+            background: transparent;
+            color: white;
+            border: 2px solid var(--maze-blue);
+            padding: 18px 10px;
+            font-family: 'Press Start 2P', cursive;
+            cursor: pointer;
+            font-size: 10px;
+            text-transform: uppercase;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button:active { background: var(--maze-blue); color: var(--pac-yellow); }
+
+        .big-error-text {
+            color: var(--ghost-red);
+            font-size: 20px;
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+
+        .btn-continue { border-color: var(--neon-green); color: var(--neon-green); width: 100%; margin-top: 10px; }
+
+        input[type="text"] {
+            background: #111;
+            border: 3px solid var(--pac-yellow);
+            color: white;
+            padding: 15px;
+            font-family: 'Press Start 2P', cursive;
+            text-align: center;
+            width: 100%;
+            box-sizing: border-box;
+            margin-bottom: 15px;
+            outline: none;
+            font-size: 14px;
+        }
+
+        #feedback { height: 30px; margin-top: 5px; font-size: 10px; }
+
+        .ultimate-win {
+            font-size: 24px;
+            color: #ff00ff;
+            text-shadow: 0 0 10px #ff00ff;
+            animation: pulse-glow 0.6s infinite alternate;
+        }
+
+        @keyframes pulse-glow {
+            from { transform: scale(1); color: #ff00ff; }
+            to { transform: scale(1.05); color: #00ffff; }
+        }
+
+        @media (min-width: 600px) {
+            .block-header { font-size: 14px; }
+            .header-info { font-size: 10px; }
+            .level-frame { font-size: 14px; }
+            .question-box { font-size: 18px; }
+            button { font-size: 12px; }
+            .big-error-text { font-size: 28px; }
+            .ultimate-win { font-size: 40px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="start-screen">
+        <h1 style="color:var(--pac-yellow); font-size: 22px;">PAC-CAPITALES</h1>
+        <p style="font-size:10px; margin-bottom:30px;">5 BLOQUES • 75 PAÍSES</p>
+        <button onclick="startGame()" style="font-size:16px; width: 80%;">INSERT COIN</button>
+    </div>
+
+    <div id="game-screen" style="display:none;">
+        <div class="block-header" id="block-info">BLOQUE 1: 15 PAÍSES</div>
+        <div class="header-info">
+            <div>ACIERTOS: <span id="hits-val">0</span></div>
+            <div>ERRORES: <span id="fails-val">0</span></div>
+        </div>
+        
+        <div id="level-header" class="level-frame"></div>
+
+        <div id="game-content">
+            <div class="question-box" id="question"></div>
+            <div id="interaction-area"></div>
+        </div>
+        <div id="feedback"></div>
+    </div>
+</div>
+
+<script>
+// Base de datos de Paises.txt 
+const rawData = `Afganistán;Kabul;Asia|Albania;Tirana;Europa|Alemania;Berlín;Europa|Andorra;Andorra la Vieja;Europa|Angola;Luanda;África|Antigua y Barbuda;Saint John’s;América|Arabia Saudí;Riad;Asia|Argelia;Argel;África|Argentina;Buenos Aires;América|Armenia;Ereván;Asia|Australia;Canberra;Oceanía|Austria;Viena;Europa|Azerbaiyán;Bakú;Asia|Bahamas;Nasáu;América|Bangladés;Daca;Asia|Barbados;Bridgetown;América|Baréin;Manama;Asia|Bélgica;Bruselas;Europa|Belice;Belmopán;América|Benín;Porto Novo;África|Bielorrusia;Minsk;Europa|Birmania;Naipyidó;Asia|Bolivia;Sucre;América|Bosnia y Herzegovina;Sarajevo;Europa|Botsuana;Gaborone;África|Brasil;Brasilia;América|Brunéi;Bandar Seri Begawan;Asia|Bulgaria;Sofía;Europa|Burkina Faso;Uagadugú;África|Burundi;Gitega;África|Bután;Timbu;Asia|Cabo Verde;Praia;África|Camboya;Nom Pen;Asia|Camerún;Yaundé;África|Canadá;Ottawa;América|Catar;Doha;Asia|Chad;Yamena;África|Chile;Santiago;América|China;Pekín;Asia|Chipre;Nicosia;Europa|Colombia;Bogotá;América|Comoras;Moroni;África|Congo;Brazzaville;África|Corea del Norte;Pionyang;Asia|Corea del Sur;Seúl;Asia|Costa Rica;San José;América|Costa de Marfil;Yamusukro;África|Croacia;Zagreb;Europa|Cuba;La Habana;América|Dinamarca;Copenhague;Europa|Dominica;Roseau;América|Ecuador;Quito;América|Egipto;El Cairo;África|El Salvador;San Salvador;América|Emiratos Árabes Unidos;Abu Dabi;Asia|Eritrea;Asmara;África|Eslovaquia;Bratislava;Europa|Eslovenia;Liubliana;Europa|España;Madrid;Europa|Estados Unidos;Washington D. C.;América|Estonia;Tallin;Europa|Esuatini;Mbabane / Lobamba;África|Etiopía;Adís Abeba;África|Fiyi;Suva;Oceanía|Filipinas;Manila;Asia|Finlandia;Helsinki;Europa|Francia;París;Europa|Gabón;Libreville;África|Gambia;Banjul;África|Georgia;Tiflis;Asia|Ghana;Acra;África|Granada;Saint George’s;América|Grecia;Atenas;Europa|Guatemala;Ciudad de Guatemala;América|Guinea;Conakri;África|Guinea-Bisáu;Bisáu;África|Guinea Ecuatorial;Malabo;África|Guyana;Georgetown;América|Haití;Puerto Príncipe;América|Honduras;Tegucigalpa;América|Hungría;Budapest;Europa|India;Nueva Delhi;Asia|Indonesia;Yakarta;Asia|Irak;Bagdad;Asia|Irán;Teherán;Asia|Irlanda;Dublín;Europa|Islandia;Reikiavik;Europa|Islas Marshall;Majuro;Oceanía|Islas Salomón;Honiara;Oceanía|Israel;Jerusalén;Asia|Italia;Roma;Europa|Jamaica;Kingston;América|Japón;Tokio;Asia|Jordania;Amán;Asia|Kazajistán;Astaná;Asia|Kenia;Nairobi;África|Kirguistán;Biskek;Asia|Kiribati;Tarawa Sur;Oceanía|Kuwait;Ciudad de Kuwait;Asia|Laos;Vientián;Asia|Lesoto;Maseru;África|Letonia;Riga;Europa|Líbano;Beirut;Asia|Liberia;Monrovia;África|Libia;Trípoli;África|Liechtenstein;Vaduz;Europa|Lituania;Vilna;Europa|Luxemburgo;Luxemburgo;Europa|Macedonia del Norte;Skopie;Europa|Madagascar;Antananarivo;África|Malasia;Kuala Lumpur;Asia|Malaui;Lilongüe;África|Maldivas;Malé;Asia|Malí;Bamako;África|Malta;La Valeta;Europa|Marruecos;Rabat;África|Mauricio;Port Louis;África|Mauritania;Nuakchot;África|México;Ciudad de México;América|Micronesia;Palikir;Oceanía|Moldavia;Chisináu;Europa|Mónaco;Mónaco;Europa|Mongolia;Ulán Bator;Asia|Montenegro;Podgorica;Europa|Mozambique;Maputo;África|Namibia;Windhoek;África|Nauru;Yaren;Oceanía|Nepal;Katmandú;Asia|Nicaragua;Managua;América|Níger;Niamey;África|Nigeria;Abuya;África|Noruega;Oslo;Europa|Nueva Zelanda;Wellington;Oceanía|Omán;Mascate;Asia|Países Bajos;Ámsterdam;Europa|Pakistán;Islamabad;Asia|Palaos;Ngerulmud;Oceanía|Panamá;Ciudad de Panamá;América|Papúa Nueva Guinea;Port Moresby;Oceanía|Paraguay;Asunción;América|Perú;Lima;América|Polonia;Varsovia;Europa|Portugal;Lisboa;Europa|Reino Unido;Londres;Europa|República Centroafricana;Bangui;África|República Checa;Praga;Europa|República Democrática del Congo;Kinsasa;África|República Dominicana;Santo Domingo;América|Ruanda;Kigali;África|Rumanía;Bucarest;Europa|Rusia;Moscú;Europa/Asia|Samoa;Apia;Oceanía|San Cristóbal y Nieves;Basseterre;América|San Marino;San Marino;Europa|San Vicente y las Granadinas;Kingstown;América|Santa Lucía;Castries;América|Santo Tomé y Príncipe;Santo Tomé;África|Senegal;Dakar;África|Serbia;Belgrado;Europa`;
+
+const allCountries = rawData.split('|').map(l => {
+    const [p, c] = l.split(';');
+    return { name: p, cap: c };
+}).filter(c => c.name && c.name !== "País"); // 
+
+let usedCountries = [];
+let currentBlock = 1;
+let gameSet = [], n2Set = [], n3Set = [], n4Set = [], failedInN0 = [];
+let currentIdx = 0, currentLevel = 0, levelFails = 0, hits = 0, fails = 0, inputBlocked = false;
+
+function normalize(s) {
+    return s ? s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/['’. ]/g, "").trim() : "";
+}
+
+function getDistance(a, b) {
+    const tmp = [];
+    for (let i = 0; i <= a.length; i++) tmp[i] = [i];
+    for (let j = 0; j <= b.length; j++) tmp[0][j] = j;
+    for (let i = 1; i <= a.length; i++) {
+        for (let j = 1; j <= b.length; j++) {
+            tmp[i][j] = Math.min(tmp[i-1][j]+1, tmp[i][j-1]+1, tmp[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+        }
+    }
+    return tmp[a.length][b.length];
+}
+
+function isMatch(user, correct) {
+    const u = normalize(user), c = normalize(correct);
+    if (!u) return false;
+    if (u === c) return true;
+    const dist = getDistance(u, c);
+    return (1 - dist / Math.max(u.length, c.length)) >= 0.9;
+}
+
+function startGame() {
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('game-screen').style.display = 'block';
+    initBlock();
+}
+
+function initBlock() {
+    const available = allCountries.filter(c => !usedCountries.includes(c.name));
+    gameSet = available.sort(() => 0.5 - Math.random()).slice(0, 15);
+    gameSet.forEach(c => usedCountries.push(c.name));
+    
+    n2Set = gameSet.slice(0, 5);
+    n3Set = gameSet.slice(5, 10);
+    n4Set = gameSet.slice(10, 15);
+    
+    document.getElementById('block-info').innerText = `BLOQUE ${currentBlock}: 15 PAÍSES`;
+    startN0();
+}
+
+function startN0() {
+    currentLevel = 0; currentIdx = 0; failedInN0 = [];
+    document.getElementById('level-header').innerHTML = "NIVEL 0<br><span style='font-size:8px;'>OBJETIVO: Elige la capital correcta</span>";
+    runN0();
+}
+
+function runN0() {
+    if (currentIdx >= 15) {
+        if (failedInN0.length === 0) startN2(); else startN1();
+        return;
+    }
+    renderTest(gameSet[currentIdx], (ok) => {
+        if (ok) hits++; else { fails++; failedInN0.push(gameSet[currentIdx]); }
+        currentIdx++; updateHUD(); runN0();
+    });
+}
+
+function startN1() {
+    currentLevel = 1; currentIdx = 0; levelFails = 0;
+    document.getElementById('level-header').innerHTML = "NIVEL 1<br><span style='font-size:8px;'>OBJETIVO: Recupera tus fallos</span>";
+    runN1();
+}
+
+function runN1() {
+    if (currentIdx >= failedInN0.length) {
+        if (levelFails > 0) startN1(); else startN2();
+        return;
+    }
+    renderTest(failedInN0[currentIdx], (ok) => { if (!ok) levelFails++; currentIdx++; runN1(); });
+}
+
+function startN2() { startTextLvl(2, n2Set, "NIVEL 2<br><span style='font-size:8px;'>OBJETIVO: Escribe la capital</span>"); }
+function startN3() { startTextLvl(3, n3Set, "NIVEL 3<br><span style='font-size:8px;'>OBJETIVO: Escribe la capital</span>"); }
+function startN4() { startTextLvl(4, n4Set, "NIVEL 4<br><span style='font-size:8px;'>OBJETIVO: Escribe la capital</span>"); }
+
+function startTextLvl(num, set, title) {
+    currentLevel = num; currentIdx = 0; levelFails = 0;
+    document.getElementById('level-header').innerHTML = title;
+    runText(set);
+}
+
+function runText(set) {
+    if (currentIdx >= 5) {
+        if (levelFails > 0) { currentIdx = 0; levelFails = 0; runText(set); }
+        else {
+            if (currentLevel === 2) startN3(); else if (currentLevel === 3) startN4(); else endBlock();
+        }
+        return;
+    }
+    renderInput(set[currentIdx], (ok) => { if (!ok) levelFails++; currentIdx++; runText(set); });
+}
+
+function renderTest(c, cb) {
+    inputBlocked = false;
+    const area = document.getElementById('interaction-area');
+    document.getElementById('question').innerText = `CAPITAL DE: ${c.name.toUpperCase()}`;
+    document.getElementById('feedback').innerText = "";
+    
+    let opts = [c.cap];
+    while(opts.length < 3) {
+        let r = allCountries[Math.floor(Math.random()*allCountries.length)].cap;
+        if(!opts.includes(r)) opts.push(r);
+    }
+    opts.sort(() => 0.5 - Math.random());
+
+    area.innerHTML = '<div class="btn-group"></div>';
+    opts.forEach(o => {
+        const b = document.createElement('button');
+        b.innerText = o;
+        b.onclick = () => { if(!inputBlocked){ inputBlocked=true; handleRes(o===c.cap, c.cap, cb); } };
+        area.firstChild.appendChild(b);
+    });
+}
+
+function renderInput(c, cb) {
+    inputBlocked = false;
+    const area = document.getElementById('interaction-area');
+    document.getElementById('question').innerText = `¿CAPITAL DE ${c.name.toUpperCase()}?`;
+    document.getElementById('feedback').innerText = "";
+    area.innerHTML = `<input type="text" id="ui" autocomplete="off" inputmode="text"><br><button id="sb">ENVIAR</button>`;
+    const i = document.getElementById('ui');
+    const proc = () => { if(!inputBlocked){ inputBlocked=true; handleRes(isMatch(i.value, c.cap), c.cap, cb); } };
+    document.getElementById('sb').onclick = proc;
+    i.onkeypress = (e) => { if(e.key==='Enter') proc(); };
+    i.focus();
+}
+
+function handleRes(ok, ans, cb) {
+    const f = document.getElementById('feedback'), a = document.getElementById('interaction-area');
+    if (ok) {
+        f.innerHTML = "<span style='color:var(--pac-yellow)'>🍬 ¡CORRECTO!</span>";
+        setTimeout(() => { inputBlocked = false; cb(true); }, 700);
+    } else {
+        a.innerHTML = `<div class="big-error-text">👻 ¡BOO!<br>ERA: ${ans.toUpperCase()}</div><button class="btn-continue" id="ct">CONTINUAR</button>`;
+        document.getElementById('ct').onclick = () => { inputBlocked = false; cb(false); };
+    }
+}
+
+function updateHUD() {
+    document.getElementById('hits-val').innerText = hits;
+    document.getElementById('fails-val').innerText = fails;
+}
+
+function endBlock() {
+    const a = document.getElementById('interaction-area');
+    document.getElementById('question').innerText = "BLOQUE COMPLETADO";
+    if (currentBlock < 5) {
+        a.innerHTML = `<button class="btn-continue" onclick="nextBlock()">SIGUIENTE BLOQUE (15 PAÍSES MÁS)</button>`;
+    } else {
+        document.getElementById('game-screen').innerHTML = `<div class="ultimate-win">¡¡TE PASASTE EL JUEGO!!</div><br><button onclick="location.reload()" style="margin-top:20px;">REINICIAR</button>`;
+    }
+}
+
+function nextBlock() { currentBlock++; initBlock(); }
+</script>
+</body>
+</html>
